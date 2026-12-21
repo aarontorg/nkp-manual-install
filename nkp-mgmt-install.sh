@@ -5,8 +5,10 @@ set -euo pipefail
 echo "Running with shell: $SHELL"
 echo "Script location: $0"
 
+# Change directory to home dir 
 cd ${HOME}
 
+# Find NKP directory
 echo "Switching to NKP bundle directory and loading NKP images..."
 NKP_DIR=$(ls --color=never | grep nkp-v | head -1)
 if [ -z "$NKP_DIR" ]; then
@@ -20,7 +22,6 @@ echo "Sourcing environment variables..."
 source ../nkp-manual-install/env.vars
 
 echo "Loading NKP images..."
-# docker load -i nkp-image-builder-image-${NKP_VERSION}.tar # Optional, only needed if you want to create a customized images.
 podman load -i konvoy-bootstrap-image-${NKP_VERSION}.tar
 
 echo "Creating folder for the management cluster..."
@@ -36,7 +37,6 @@ cd nkp-cert
 
 # Create the CA (in this example, it expires in 10 years)
 openssl genrsa -out ca.key 4096
-
 openssl req -x509 -new -nodes -key ca.key -sha256 -days 3650 \
   -subj "/CN=NKP" \
   -out ca.crt
@@ -74,12 +74,11 @@ openssl x509 -req -in registry.csr \
 # Lastly create the full chain:
 cat tls.crt ca.crt > fullchain.pem
 
+# Go back to cluster directory
 cd ..
 
-# Scenario: No registry flags (use bundle, assume internal registry)
-echo "No registry flags configured. Using bundle method (skipping local registry installation)."
 echo "Creating Management Cluster with bundle..."
-echo "  → This will take 10-15 minutes. Progress will be logged to /var/log/nkp-mgmt-cluster-install.log"
+echo "  → This will take 20-40 minutes. Progress will be logged to /var/log/nkp-mgmt-cluster-install.log"
 echo "  → You can monitor progress in another terminal with: tail -f /var/log/nkp-mgmt-cluster-install.log"
 nkp create cluster nutanix \
   --cluster-name=${CLUSTER_NAME} \
@@ -121,8 +120,5 @@ kubectl -n kommander wait --for condition=Ready helmreleases --all --timeout 15m
 
 # Get the URL and default creds to Kommander and store in the cluster folder.
 nkp get dashboard --kubeconfig=${CLUSTER_NAME}.conf > ${HOME}/${CLUSTER_NAME}/kommander.txt
-
-# Pro Tip: To rotate the creds:
-# nkp experimental rotate dashboard-password
 
  echo "=== NKP Management Cluster Installation Complete ==="
